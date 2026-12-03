@@ -1,0 +1,182 @@
+# MÉTHODE BIRDNET-ANALYZER - ENTRAÎNEMENT ET ANALYSE
+
+**Auteur** : Mégan Campeau\
+**Date** : Novembre 2026
+
+------------------------------------------------------------------------
+
+## INSTALLATION ET CONFIGURATION
+
+### 1. Création de l'environnement Conda
+
+Créer un environnement dédié à BirdNET (nécessite Python 3.11) :
+
+``` bash
+conda create --name birdnet python=3.11
+```
+
+### 2. Activation de l'environnement
+
+``` bash
+conda activate birdnet
+```
+
+### 3. Installation du gestionnaire de packages Python
+
+``` bash
+C:\Users\megan\miniconda3\envs\birdnet\python.exe -m pip install --upgrade pip
+```
+
+### 4. Installation des packages Python nécessaires
+
+``` bash
+pip3 install tensorflow librosa resampy
+pip install tqdm
+pip install tensorflow==2.15
+pip install keras==2.12.0 numpy==1.23.5 tensorboard==2.12.0
+pip install .[all]
+```
+
+### 5. Installation de BirdNET-Analyzer
+
+``` bash
+git clone https://github.com/kahst/BirdNET-Analyzer.git
+cd C:\Users\megan\BirdNET-Analyzer
+```
+
+------------------------------------------------------------------------
+
+## ENTRAÎNEMENT DU MODÈLE PERSONNALISÉ
+
+### Entraînement pour LIPIP et PSCRU
+
+**Commande générale :**
+
+``` bash
+python -m birdnet_analyzer.train <chemin_clips_entrainement> -o <chemin_sortie_modele.tflite> --epochs <nombre> --threads <nombre>
+```
+
+**Exemple concret :**
+
+``` bash
+python -m birdnet_analyzer.train D:\clips\clips_training_LIPIP_PSCRU -o D:\clips\Divers_trainings_et_validations\LIPIP_PSCRU\entrainement_LIPIP_PSCRU.tflite --epochs 300 --threads 10
+```
+
+**Paramètres :**
+
+-   `D:\clips\clips_training_LIPIP_PSCRU` : Dossier contenant les clips audios de 3 secondes d'entraînement
+
+-   `-o` : Chemin de sortie du fichier modèle entraîné au format TFLite
+
+-   `--epochs 300` : Nombre d'itérations d'entraînement
+
+-   `--threads 10` : Nombre de threads CPU utilisés
+
+------------------------------------------------------------------------
+
+## ANALYSE DES ENREGISTREMENTS
+
+### Méthode 1 : Analyse avec le modèle de base (Other Species)
+
+**Commande générale :**
+
+``` bash
+python -m birdnet_analyzer.analyze <chemin_audio> --min <seuil> --output <chemin_sortie> --slist <liste_especes.txt>
+```
+
+**Exemple concret :**
+
+``` bash
+python -m birdnet_analyzer.analyze "D:\anoures_2024\SM4\J-lisiere\Herpétofaune\À_analyser" --min 0.5 --output "D:\anoures_2024\SM4\J-lisiere\resultats_herpeto\Others" --slist "D:\other_species_list.txt"
+```
+
+**Paramètres :** - `--min 0.5` : Seuil de confiance minimal (50%) - `--output` : Dossier de sauvegarde des résultats - `--slist` : Fichier texte contenant la liste des espèces ciblées
+
+### Méthode 2 : Analyse avec le modèle personnalisé (LIPIP_PSCRU)
+
+**Commande générale :**
+
+``` bash
+python -m birdnet_analyzer.analyze <chemin_audio> --classifier <modele.tflite> --min <seuil> --output <chemin_sortie>
+```
+
+**Exemple concret :**
+
+``` bash
+python -m birdnet_analyzer.analyze "D:\anoures_2024\SM4\J-lisiere\Herpétofaune\À_analyser" --classifier D:\clips\Divers_trainings_et_validations\LIPIP_PSCRU\entrainement_LIPIP_PSCRU.tflite --min 0.5 --output "D:\anoures_2024\SM4\J-lisiere\resultats_herpeto\LIPIP_PSCRU"
+```
+
+**Paramètres :** - `--classifier` : Chemin vers le modèle TFLite personnalisé entraîné - `--min 0.5` : Seuil de confiance minimal (50%) - `--output` : Dossier de sauvegarde des résultats
+
+------------------------------------------------------------------------
+
+## EXTRACTION DE SEGMENTS AUDIO
+
+### Segments des résultats - Modèle de base (Others)
+
+**Commande générale :**
+
+``` bash
+python -m birdnet_analyzer.segments --o <sortie_segments> --results <dossier_resultats> --seg_length 3 <chemin_audio> --min <seuil> --max_segments <nombre>
+```
+
+**Exemple concret :**
+
+``` bash
+python -m birdnet_analyzer.segments --o "D:\anoures_2024\SM4\J-lisiere\segments_herpeto" --results "D:\anoures_2024\SM4\J-lisiere\resultats_herpeto\Others" --seg_length 3 "D:\anoures_2024\SM4\J-lisiere\Herpétofaune\À_analyser" --min 0.5 --max_segments 50
+```
+
+### Segments des résultats - Modèle personnalisé (LIPIP_PSCRU)
+
+**Exemple concret :**
+
+``` bash
+python -m birdnet_analyzer.segments --o "D:\anoures_2024\SM4\J-lisiere\segments_herpeto" --results "D:\anoures_2024\SM4\J-lisiere\resultats_herpeto\LIPIP_PSCRU" --seg_length 3 "D:\anoures_2024\SM4\J-lisiere\Herpétofaune\À_analyser" --min 0.5 --max_segments 50
+```
+
+**Paramètres :**
+
+-   `--o` : Dossier de sortie pour les segments extraits
+
+-   `--results` : Dossier contenant les fichiers de résultats d'analyse
+
+-   `--seg_length 3` : Longueur des segments en secondes
+
+-   `--min 0.5` : Seuil de confiance minimal
+
+-   `--max_segments 50` : Nombre maximal de segments par espèce
+
+------------------------------------------------------------------------
+
+## WORKFLOW COMPLET
+
+### 1. Entraînement du modèle personnalisé
+
+### 2. Analyse des enregistrements (deux modèles en parallèle)
+
+-   **Modèle de base** → Dossier `Others/`
+
+-   **Modèle personnalisé** → Dossier `LIPIP_PSCRU/`
+
+### 3. Extraction des segments pour vérification manuelle
+
+-   Segments sauvegardés dans `segments_herpeto/`
+-   Segments groupés par espèce
+-   Maximum 50 segments par espèce
+
+------------------------------------------------------------------------
+
+## NOTES TECHNIQUES
+
+-   **Python** : Version 3.11
+-   **TensorFlow** : Version 2.15
+-   **Format des clips d'entraînement** : WAV 3 secondes
+-   **Seuil de confiance** : 0.5 (50%) utilisé pour toutes les analyses
+-   **Longueur des segments** : 3 secondes
+-   **Nombre d'epochs** : 300 pour l'entraînement
+
+------------------------------------------------------------------------
+
+## CONTACT
+
+Pour toute question : [megancampeau\@hotmail.com](mailto:megancampeau@hotmail.com){.email}
