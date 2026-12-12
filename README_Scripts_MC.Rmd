@@ -1,0 +1,76 @@
+---
+title: "Scripts d'analyse : impacts d'un chantier autoroutier sur les anoures"
+author: "Mégan Campeau"
+date: "Novembre 2026"
+output: html_document
+---
+
+## Description
+
+Ces scripts évaluent l'effet de la proximité d'un chantier autoroutier (A35) et de composantes du paysage sur l'occupation de site des anoures (modèles d'occupation avec détection imparfaite), à partir d'enregistrements acoustiques de 2021 à 2025. Ils évaluent aussi la performance de BirdNET pour détecter les anoures.
+
+------------------------------------------------------------------------
+
+## Utilisation
+
+1.  Dans chaque script, adapter la ligne `setwd(...)` au dossier contenant les données.
+2.  Exécuter `01_preparation_donnees.R` en premier, puis les scripts `02a` à `02d` (dans n'importe quel ordre), puis `04_tableaux_figure_occupation_detection.R`, qui lit les résultats de `02a` et `02b`. Le script `03_performance_birdnet.R` est indépendant des autres.
+3.  Les résultats s'affichent dans la console. Seuls la figure de la détection selon le jour julien et le tableau de l'Annexe C (fichier Word) sont exportés par le script 04.
+
+**Fichiers en cache.** Les modèles et le test d'ajustement prennent de 10 à 30 minutes par espèce. Ils sont donc calculés une seule fois, puis sauvegardés dans `<ESPECE>_modeles.RData` et rechargés aux exécutions suivantes. Pour tout recalculer, supprimer ce fichier. Le test d'ajustement utilise `set.seed(2026)` : les résultats sont reproductibles.
+
+------------------------------------------------------------------------
+
+## Scripts
+
+| Script | Rôle | Entrées | Sortie |
+|----|----|----|----|
+| `01_preparation_donnees.R` | Construit les objets `unmarked` (ANAME, LIPIP, DRVER, LICLA) et affiche les tableaux 2 à 4 | `Donnees_fusionnees_BirdNET_meteo.xlsx`, `Donnees_descriptives_stations.xlsx` | `donnees_occupation.RData` |
+| `02a_modele_ANAME.R` | Crapaud d'Amérique : 29 modèles d'occupation, classement AICc, test d'ajustement | `donnees_occupation.RData` | `ANAME_modeles.RData` |
+| `02b_modele_LIPIP.R` | Grenouille léopard : 29 modèles d'occupation, classement AICc, test d'ajustement | `donnees_occupation.RData` | `LIPIP_modeles.RData` |
+| `02c_modele_DRVER.R` | Rainette versicolore, exclue : 29 modèles, test d'ajustement insuffisant | `donnees_occupation.RData` | `DRVER_modeles.RData` |
+| `02d_modele_LICLA.R` | Grenouille verte, exclue : 41 modèles, test d'ajustement insuffisant | `donnees_occupation.RData` | `LICLA_modeles.RData` |
+| `03_performance_birdnet.R` | Performance de BirdNET, évaluée seulement pour 2021 et 2022, les années où des écoutes manuelles complètes ont été faites : compare l'écoute manuelle (référence), BirdNET brut et BirdNET vérifié (précision et rappel par espèce) | `Donnees_detections_manuelles.xlsx`, `Donnees_fusionnees_BirdNET_2021_2022_meteo_Performance_BirdNET.xlsx`, fichiers de sortie de BirdNET (`.txt`) | `birdnet_brut_extraction.RData` |
+| `04_tableaux_figure_occupation_detection.R` | Tableaux 5 (ajustement) et 6 (inférence multimodèle), Annexe C (étendue des variables du paysage, en m/m² pour la densité routière) et figure de la détection selon le jour julien, pour ANAME et LIPIP | `donnees_occupation.RData`, `ANAME_modeles.RData`, `LIPIP_modeles.RData`, `Donnees_descriptives_stations.xlsx` | `Figure_detection_jour_julien.png`, `Annexe_C_etendue_variables_paysage.docx` |
+
+`03_performance_birdnet.R` est indépendant des autres scripts. Il porte uniquement sur 2021 et 2022, car les enregistrements de ces années ont été écoutés manuellement, ce qui fournit la référence de comparaison (pas de référence manuelle pour 2024 et 2025). La lecture des fichiers `.txt` de BirdNET est l'étape la plus lente : elle est mise en cache dans `birdnet_brut_extraction.RData` (supprimer ce fichier pour la refaire).
+
+------------------------------------------------------------------------
+
+## Espèces
+
+| Code | Espèce | Statut |
+|----|----|----|
+| LIPIP | Grenouille léopard (*Lithobates pipiens*) | Modélisée |
+| ANAME | Crapaud d'Amérique (*Anaxyrus americanus*) | Modélisé |
+| DRVER | Rainette versicolore (*Dryophytes versicolor*) | Exclue : ajustement insuffisant |
+| LICLA | Grenouille verte (*Lithobates clamitans*) | Exclue : ajustement insuffisant |
+| PSCRU | Rainette crucifère (*Pseudacris crucifer*) | Exclue : détectée à toutes les stations |
+| LISYL | Grenouille des bois (*Lithobates sylvaticus*) | Exclue : détections insuffisantes |
+| LICAT | Ouaouaron (*Lithobates catesbeianus*) | Exclu : détections insuffisantes |
+
+------------------------------------------------------------------------
+
+## Fichiers de données
+
+| Fichier | Description |
+|----|----|
+| `Donnees_fusionnees_BirdNET_meteo.xlsx` | Détections BirdNET vérifiées et données météo (2021-2025) |
+| `Donnees_descriptives_stations.xlsx` | Covariables du paysage par station |
+| `Donnees_detections_manuelles.xlsx` | Détections manuelles de référence (2021-2022) |
+| `Donnees_fusionnees_BirdNET_2021_2022_meteo_Performance_BirdNET.xlsx` | Détections BirdNET vérifiées (2021-2022) |
+
+------------------------------------------------------------------------
+
+## Packages R requis
+
+``` r
+install.packages(c("openxlsx", "readxl", "dplyr", "tidyr", "tibble", "purrr", "stringr",
+                   "lubridate", "ggplot2", "unmarked", "AICcmodavg", "flextable", "officer"))
+```
+
+------------------------------------------------------------------------
+
+## Contact
+
+Pour toute question : [megancampeau\@hotmail.com](mailto:megancampeau@hotmail.com){.email}
